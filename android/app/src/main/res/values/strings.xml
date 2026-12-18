@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">STEPPING STONE ACADEMY</string>
+    <string name="title_activity_main">STEPPING STONE ACADEMY</string>
+    <string name="package_name">com.steppingstone.academy</string>
+    <string name="custom_url_scheme">com.steppingstone.academy</string>
+</resources>

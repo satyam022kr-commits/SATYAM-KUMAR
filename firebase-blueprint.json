@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator record for Stepping Stone Academy. Strictly limited to three admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "slot": { "type": "integer" },
+        "designation": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "addedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["uid", "email", "role", "slot"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "App user role and linking information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin", "teacher", "parent"] },
+        "phone": { "type": "string", "maxLength": 20 },
+        "linkedStudentIds": { "type": "array" },
+        "assignedClasses": { "type": "array" },
+        "assignedSubjects": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["uid", "role"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student record at Stepping Stone Academy",
+      "type": "object",
+      "properties": {
+        "admissionNo": { "type": "string", "maxLength": 50 },
+        "fullName": { "type": "string", "maxLength": 100 },
+        "photoUrl": { "type": "string", "maxLength": 500000 },
+        "dob": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "fatherName": { "type": "string", "maxLength": 100 },
+        "motherName": { "type": "string", "maxLength": 100 },
+        "parentPhone": { "type": "string", "maxLength": 20 },
+        "parentEmail": { "type": "string", "maxLength": 128 },
+        "alternatePhone": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 300 },
+        "admissionDate": { "type": "string", "maxLength": 30 },
+        "currentClass": { "type": "string", "maxLength": 50 },
+        "section": { "type": "string", "maxLength": 10 },
+        "rollNo": { "type": "string", "maxLength": 20 },
+        "previousSchool": { "type": "string", "maxLength": 150 },
+        "annualFee": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "passed_out", "transferred", "suspended"] },
+        "documents": { "type": "array" },
+        "academicHistory": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["admissionNo", "fullName", "currentClass", "parentPhone", "status"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Immutable fee transaction receipt record",
+      "type": "object",
+      "properties": {
+        "receiptNo": { "type": "string", "maxLength": 50 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "admissionNo": { "type": "string", "maxLength": 50 },
+        "class": { "type": "string", "maxLength": 50 },
+        "parentEmail": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "feeType": { "type": "string", "maxLength": 50 },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "UPI", "Bank Transfer", "Cheque"] },
+        "referenceNo": { "type": "string", "maxLength": 100 },
+        "paidDate": { "type": "string", "maxLength": 30 },
+        "collectedBy": { "type": "string", "maxLength": 100 },
+        "remarks": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["receiptNo", "studentId", "amount", "paymentMethod", "paidDate"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance record for a class on a date",
+      "type": "object",
+      "properties": {
+        "class": { "type": "string", "maxLength": 50 },
+        "section": { "type": "string", "maxLength": 10 },
+        "date": { "type": "string", "maxLength": 20 },
+        "records": { "type": "object" },
+        "markedBy": { "type": "string", "maxLength": 100 },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["class", "date", "records"]
+    },
+    "Examination": {
+      "title": "Examination",
+      "description": "Examination definition with subjects and maximum marks",
+      "type": "object",
+      "properties": {
+        "examTitle": { "type": "string", "maxLength": 100 },
+        "academicSession": { "type": "string", "maxLength": 30 },
+        "classes": { "type": "array" },
+        "subjects": { "type": "array" },
+        "startDate": { "type": "string", "maxLength": 30 },
+        "endDate": { "type": "string", "maxLength": 30 },
+        "status": { "type": "string", "enum": ["upcoming", "ongoing", "completed", "published"] },
+        "createdAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["examTitle", "academicSession", "subjects", "status"]
+    },
+    "ExamResult": {
+      "title": "ExamResult",
+      "description": "Exam marks and grade for a student",
+      "type": "object",
+      "properties": {
+        "examId": { "type": "string", "maxLength": 128 },
+        "examTitle": { "type": "string", "maxLength": 100 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "admissionNo": { "type": "string", "maxLength": 50 },
+        "class": { "type": "string", "maxLength": 50 },
+        "parentEmail": { "type": "string", "maxLength": 128 },
+        "marks": { "type": "object" },
+        "totalObtained": { "type": "number" },
+        "maxMarks": { "type": "number" },
+        "percentage": { "type": "number" },
+        "grade": { "type": "string", "maxLength": 10 },
+        "remarks": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["examId", "studentId", "totalObtained", "percentage"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Faculty and staff profile",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "qualification": { "type": "string", "maxLength": 100 },
+        "joiningDate": { "type": "string", "maxLength": 30 },
+        "designation": { "type": "string", "maxLength": 50 },
+        "assignedClasses": { "type": "array" },
+        "assignedSubjects": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["fullName", "phone", "designation"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Notice board circulars and announcements",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 150 },
+        "content": { "type": "string", "maxLength": 2000 },
+        "targetAudience": { "type": "string", "enum": ["all", "parents", "teachers", "students"] },
+        "priority": { "type": "string", "enum": ["normal", "urgent", "event"] },
+        "publishedDate": { "type": "string", "maxLength": 30 },
+        "author": { "type": "string", "maxLength": 100 }
+      },
+      "required": ["title", "content", "targetAudience", "publishedDate"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "System activity log for tracking admissions, payments, edits, and deletions",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 50 },
+        "performedBy": { "type": "string", "maxLength": 100 },
+        "details": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["action", "performedBy", "timestamp"]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Global school configuration such as fee structure and session info",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string", "maxLength": 100 },
+        "location": { "type": "string", "maxLength": 150 },
+        "founder": { "type": "string", "maxLength": 100 },
+        "currentSession": { "type": "string", "maxLength": 20 },
+        "classFeeStructures": { "type": "object" },
+        "allowedAdminEmails": { "type": "array" }
+      },
+      "required": ["schoolName", "founder"]
+    },
+    "CloudBackupRecord": {
+      "title": "CloudBackupRecord",
+      "description": "Automated and manual disaster-recovery JSON snapshots stored in Firestore",
+      "type": "object",
+      "properties": {
+        "createdAt": { "type": "string", "maxLength": 50 },
+        "createdBy": { "type": "string", "maxLength": 100 },
+        "type": { "type": "string", "enum": ["auto", "manual"] },
+        "summary": { "type": "object" },
+        "payloadJson": { "type": "string", "maxLength": 900000 }
+      },
+      "required": ["createdAt", "createdBy", "type"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": "AdminRecord",
+      "description": "Allowlisted admin users (max 3)"
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User account roles and student/class bindings"
+    },
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "Student permanent profiles and admission records"
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Immutable fee payment transactions"
+    },
+    "/attendance/{attendanceId}": {
+      "schema": "AttendanceRecord",
+      "description": "Class daily attendance records"
+    },
+    "/examinations/{examId}": {
+      "schema": "Examination",
+      "description": "Examinations schedule and configurations"
+    },
+    "/results/{resultId}": {
+      "schema": "ExamResult",
+      "description": "Student marks and report card records"
+    },
+    "/teachers/{teacherId}": {
+      "schema": "Teacher",
+      "description": "Faculty records and class assignments"
+    },
+    "/notices/{noticeId}": {
+      "schema": "Notice",
+      "description": "School notices and circulars"
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Security audit trail logs"
+    },
+    "/system_config/{configId}": {
+      "schema": "SystemConfig",
+      "description": "School wide parameters and fee defaults"
+    },
+    "/backups/{backupId}": {
+      "schema": "CloudBackupRecord",
+      "description": "Scheduled and manual database backup snapshots"
+    }
+  }
+}

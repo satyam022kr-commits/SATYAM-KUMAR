@@ -1,0 +1,6 @@
+{
+  "name": "Stepping Stone Academy",
+  "description": "School Management System for Stepping Stone Academy, Begusarai, Bihar. Complete student admissions, fee tracking, attendance, report cards, and parent portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

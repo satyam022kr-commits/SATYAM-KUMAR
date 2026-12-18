@@ -1,0 +1,200 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email is string && request.auth.token.email_verified == true;
+    }
+
+    function isFounder() {
+      return hasVerifiedEmail() && (
+        request.auth.token.email.lower() == 'satyam022kr@gmail.com' ||
+        request.auth.token.email.lower() == 'aryanraj.sonu@steppingstone.edu' ||
+        request.auth.token.email.lower() == 'aryanraj.sonu@gmail.com'
+      );
+    }
+
+    function isActiveSlotEmail(slotDocId) {
+      return hasVerifiedEmail()
+        && exists(/databases/$(database)/documents/admins/$(slotDocId))
+        && get(/databases/$(database)/documents/admins/$(slotDocId)).data.get('status', 'active') == 'active'
+        && get(/databases/$(database)/documents/admins/$(slotDocId)).data.email == request.auth.token.email.lower();
+    }
+
+    function isActiveAdminUid() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('status', 'active') == 'active';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isFounder() ||
+        isActiveAdminUid() ||
+        isActiveSlotEmail('slot_1') ||
+        isActiveSlotEmail('slot_2') ||
+        isActiveSlotEmail('slot_3') ||
+        isActiveSlotEmail('admin_slot_1')
+      );
+    }
+
+    function isTeacher() {
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher')
+      );
+    }
+
+    function isLinkedParent(studentId) {
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         (studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('linkedStudentIds', []))) ||
+        (hasVerifiedEmail() &&
+         exists(/databases/$(database)/documents/students/$(studentId)) &&
+         get(/databases/$(database)/documents/students/$(studentId)).data.parentEmail == request.auth.token.email.lower())
+      );
+    }
+
+    // Admins collection: strictly limited to 3 authorized Admin accounts. Only Founder can create/modify/delete.
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && (
+        isAdmin() ||
+        request.auth.uid == adminUid ||
+        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower())
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower())
+      );
+      allow create, update, delete: if isFounder() && isValidId(adminUid);
+    }
+
+    // User profiles & account mappings (no public admin registration)
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || isTeacher());
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(userId)
+        && incoming().role in ['parent', 'teacher']
+        && (!('isAdmin' in incoming()) || incoming().isAdmin == false);
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (request.auth.uid == userId && !incoming().diff(existing()).affectedKeys().hasAny(['role', 'isAdmin', 'linkedStudentIds']))
+      );
+      allow delete: if isFounder();
+    }
+
+    // Student records & permanent academic history
+    match /students/{studentId} {
+      allow get: if isSignedIn() && (isAdmin() || isTeacher() || isLinkedParent(studentId));
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        isTeacher() ||
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+      );
+      allow create, update: if isSignedIn() && isAdmin() && isValidId(studentId);
+      allow delete: if isFounder() && isValidId(studentId);
+    }
+
+    // Immutable Fee Payment transactions
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && (
+        isAdmin() ||
+        isLinkedParent(resource.data.studentId) ||
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        isLinkedParent(resource.data.studentId) ||
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+      );
+      allow create: if isSignedIn() && isAdmin() && isValidId(paymentId);
+      // Strictly immutable financial ledger: never overwrite or delete old payments
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Daily attendance records
+    match /attendance/{attendanceId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && (isAdmin() || isTeacher()) && isValidId(attendanceId);
+      allow delete: if isSignedIn() && isAdmin() && isValidId(attendanceId);
+    }
+
+    // Examination definitions & subjects (public school exam schedule)
+    match /examinations/{examId} {
+      allow read: if true;
+      allow create, update, delete: if isSignedIn() && (isAdmin() || isTeacher()) && isValidId(examId);
+    }
+
+    // Exam Results & Marks
+    match /results/{resultId} {
+      allow get, list: if isSignedIn() && (
+        isAdmin() ||
+        isTeacher() ||
+        isLinkedParent(resource.data.studentId) ||
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+      );
+      allow create, update: if isSignedIn() && (isAdmin() || isTeacher()) && isValidId(resultId);
+      allow delete: if isSignedIn() && isAdmin() && isValidId(resultId);
+    }
+
+    // Teachers & Staff faculty directory (no public PII scraping)
+    match /teachers/{teacherId} {
+      allow get, list: if isSignedIn() && (
+        isAdmin() ||
+        isTeacher() ||
+        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower())
+      );
+      allow create, update, delete: if isSignedIn() && isAdmin() && isValidId(teacherId);
+    }
+
+    // Notice board announcements
+    match /notices/{noticeId} {
+      allow read: if true;
+      allow create, update, delete: if isSignedIn() && isAdmin() && isValidId(noticeId);
+    }
+
+    // System audit logs (admins & teachers can create logs for their permitted actions; only admins can view)
+    match /audit_logs/{logId} {
+      allow get, list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && (isAdmin() || isTeacher()) && isValidId(logId);
+      allow update, delete: if false;
+    }
+
+    // School parameters & fee structures (public prospectus info, admin-only write)
+    match /system_config/{configId} {
+      allow read: if true;
+      allow write: if isSignedIn() && isAdmin() && isValidId(configId);
+    }
+
+    // Scheduled and manual cloud database backup snapshots
+    match /backups/{backupId} {
+      allow get, list, create: if isSignedIn() && isAdmin() && isValidId(backupId);
+      allow update, delete: if false;
+    }
+  }
+}

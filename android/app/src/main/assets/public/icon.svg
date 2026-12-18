@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#071b3b"/>
+      <stop offset="50%" stop-color="#0f2b5c"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="40%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Circular Base -->
+  <rect width="512" height="512" rx="128" fill="url(#bgGrad)"/>
+  
+  <!-- Outer Decorative Ring -->
+  <circle cx="256" cy="256" r="210" fill="none" stroke="url(#goldGrad)" stroke-width="6" opacity="0.8"/>
+  <circle cx="256" cy="256" r="195" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6" opacity="0.4"/>
+
+  <!-- Shield Base -->
+  <path d="M256 95 L370 145 C370 270 256 365 256 365 C256 365 142 270 142 145 Z" 
+        fill="#0a1d42" stroke="url(#goldGrad)" stroke-width="8" filter="url(#shadow)"/>
+
+  <!-- Open Book -->
+  <path d="M256 265 C230 250 180 252 165 260 L165 315 C180 305 230 305 256 320 C282 305 332 305 347 315 L347 260 C332 252 282 250 256 265 Z" 
+        fill="#ffffff" stroke="url(#goldGrad)" stroke-width="3"/>
+  <line x1="256" y1="265" x2="256" y2="320" stroke="#0f2b5c" stroke-width="3"/>
+
+  <!-- Torch of Knowledge & Flame -->
+  <path d="M245 235 L267 235 L262 265 L250 265 Z" fill="#94a3b8"/>
+  <path d="M256 160 C240 190 235 210 248 230 C252 220 258 215 256 205 C262 215 270 225 264 230 C277 210 272 190 256 160 Z" 
+        fill="url(#goldGrad)" filter="url(#shadow)"/>
+
+  <!-- Stepping Stones Symbol -->
+  <rect x="200" y="340" width="112" height="12" rx="6" fill="url(#goldGrad)"/>
+  <rect x="220" y="358" width="72" height="10" rx="5" fill="#f8fafc" opacity="0.9"/>
+
+  <!-- Academy Text Accent -->
+  <text x="256" y="420" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="900" fill="#ffffff" letter-spacing="3">STEPPING STONE</text>
+  <text x="256" y="450" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="url(#goldGrad)" letter-spacing="5">ACADEMY</text>
+</svg>
