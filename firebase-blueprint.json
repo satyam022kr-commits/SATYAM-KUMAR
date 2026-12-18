@@ -192,7 +192,8 @@
         "founder": { "type": "string", "maxLength": 100 },
         "currentSession": { "type": "string", "maxLength": 20 },
         "classFeeStructures": { "type": "object" },
-        "allowedAdminEmails": { "type": "array" }
+        "allowedAdminEmails": { "type": "array" },
+        "apkDownloadUrl": { "type": "string", "maxLength": 500 }
       },
       "required": ["schoolName", "founder"]
     },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   BookOpen,
   MapPin,
@@ -15,10 +15,12 @@ import {
   Heart,
   Compass,
   Share2,
+  Download,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { SCHOOL_CLASSES, SchoolClass } from '../types';
 import { ShareOptions } from '../services/shareService';
+import { getSystemConfig } from '../services/db';
 
 interface PublicWebsiteProps {
   onGoToPortal: (role?: string) => void;
@@ -36,6 +38,15 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
   const [inquiryClass, setInquiryClass] = useState<SchoolClass>('Class 1');
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [apkDownloadUrl, setApkDownloadUrl] = useState('');
+
+  useEffect(() => {
+    getSystemConfig()
+      .then((cfg) => {
+        if (cfg.apkDownloadUrl) setApkDownloadUrl(cfg.apkDownloadUrl);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,12 +106,25 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
               <span>Parent Portal</span>
             </button>
 
+            {apkDownloadUrl && (
+              <a
+                href={apkDownloadUrl}
+                target="_blank"
+                rel="noreferrer"
+                download="Stepping-Stone-Academy.apk"
+                className="px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm rounded-xl shadow-lg transition flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Android APK</span>
+              </a>
+            )}
+
             <button
               onClick={onOpenAndroidApk}
               className="px-5 py-3 bg-blue-800/80 hover:bg-blue-800 text-amber-300 border border-amber-400/30 font-bold text-xs sm:text-sm rounded-xl transition flex items-center gap-2"
             >
               <Smartphone className="w-4 h-4" />
-              <span>Install Android APK</span>
+              <span>{apkDownloadUrl ? 'Mobile App Install Guide' : 'Download / Install Android App'}</span>
             </button>
 
             <button

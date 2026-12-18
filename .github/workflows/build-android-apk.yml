@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
   push:
 
+permissions:
+  contents: write
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
@@ -70,9 +73,22 @@ jobs:
           mkdir -p apk-output
           cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/Stepping-Stone-Academy.apk
 
-      - name: Upload Stepping Stone Academy APK
+      - name: Upload Stepping Stone Academy APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Stepping-Stone-Academy-APK
           path: apk-output/Stepping-Stone-Academy.apk
           retention-days: 30
+
+      - name: Publish Direct Mobile APK Download (GitHub Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: STEPPING STONE ACADEMY Android APK
+          body: |
+            Official Android APK for STEPPING STONE ACADEMY (Hemra Chauk, Begusarai, Bihar).
+            Direct mobile APK download: click `Stepping-Stone-Academy.apk` below.
+          files: apk-output/Stepping-Stone-Academy.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

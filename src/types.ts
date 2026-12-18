@@ -226,6 +226,7 @@ export interface SystemConfig {
   currentSession: string;
   feeStructure: SchoolFeeStructure;
   allowedAdminEmails: string[];
+  apkDownloadUrl?: string;
 }
 
 export interface CloudBackupRecord {
