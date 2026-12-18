@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   User,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   signOut as fbSignOut,
   onAuthStateChanged,
@@ -74,6 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    getRedirectResult(auth).catch((err) => {
+      console.warn('Redirect sign-in check:', err?.message);
+    });
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setLoading(true);
       setCurrentUser(user);
@@ -256,11 +261,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signInWithGoogle = async () => {
     setAuthNotice(null);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
     } catch (error: any) {
+      const code = error?.code || '';
+      // In Android WebView or strict mobile browsers, popups may be blocked/unsupported; fall back to redirect flow
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/web-storage-unsupported'
+      ) {
+        try {
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectErr: any) {
+          console.error('Google Redirect Sign-In failed:', redirectErr);
+          setAuthNotice(redirectErr?.message || 'Google Sign-In could not be completed.');
+          throw redirectErr;
+        }
+      }
       console.error('Google Sign-In failed:', error);
       setAuthNotice(error?.message || 'Google Sign-In could not be completed. Please allow popups and try again.');
       throw error;
