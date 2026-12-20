@@ -29,6 +29,8 @@ import {
 import { generateFeeReceiptPDF, generateReportCardPDF } from '../services/pdfService';
 import { useAuth } from '../context/AuthContext';
 import { ShareOptions } from '../services/shareService';
+import { uploadStudentDocument, formatStorageError } from '../services/storageService';
+import { StudentDocument } from '../types';
 
 interface StudentDetailProps {
   studentId: string;
@@ -55,6 +57,9 @@ export const StudentDetail: React.FC<StudentDetailProps> = ({
   const [parentEmailInput, setParentEmailInput] = useState('');
   const [savingEmail, setSavingEmail] = useState(false);
   const [emailSavedMsg, setEmailSavedMsg] = useState('');
+  const [docTitleInput, setDocTitleInput] = useState('');
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [docMsg, setDocMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -603,23 +608,101 @@ export const StudentDetail: React.FC<StudentDetailProps> = ({
       {/* Tab 6: Documents */}
       {activeTab === 'docs' && (
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-4">
-          <h3 className="font-bold text-slate-900 text-sm">Uploaded Identity & Verification Documents</h3>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 className="font-bold text-slate-900 text-sm">Uploaded Identity &amp; Verification Documents</h3>
+            <span className="text-[11px] text-slate-500">PDF, JPG, PNG, WebP (up to 10 MB via Firebase Storage)</span>
+          </div>
+
+          {docMsg && (
+            <div
+              className={`p-3 rounded-xl text-xs font-medium flex items-center gap-2 border ${
+                docMsg.type === 'error'
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              }`}
+            >
+              {docMsg.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              ) : (
+                <CheckCircle className="w-4 h-4 shrink-0 text-emerald-600" />
+              )}
+              <span>{docMsg.text}</span>
+            </div>
+          )}
+
+          {isAdmin && (
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center gap-3 text-xs">
+              <input
+                type="text"
+                value={docTitleInput}
+                onChange={(e) => setDocTitleInput(e.target.value)}
+                placeholder="Document title (e.g. Birth Certificate, Aadhaar PDF)"
+                className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              />
+              <label
+                className={`px-4 py-2 bg-blue-800 hover:bg-blue-900 text-white font-bold rounded-lg text-center cursor-pointer transition shrink-0 ${
+                  uploadingDoc ? 'opacity-60 pointer-events-none' : ''
+                }`}
+              >
+                <span>{uploadingDoc ? 'Uploading PDF...' : 'Upload PDF / Image'}</span>
+                <input
+                  type="file"
+                  accept=".pdf,image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file || !student) return;
+                    setDocMsg(null);
+                    setUploadingDoc(true);
+                    try {
+                      const uploaded = await uploadStudentDocument(student.admissionNo || student.id, file);
+                      const newDoc: StudentDocument = {
+                        id: 'doc_' + Date.now(),
+                        title: docTitleInput.trim() || file.name,
+                        type: file.type,
+                        url: uploaded.url,
+                        storagePath: uploaded.storagePath,
+                        uploadDate: new Date().toISOString().split('T')[0],
+                      };
+                      const nextDocs = [...(student.documents || []), newDoc];
+                      await updateStudent(
+                        student.id,
+                        { documents: nextDocs },
+                        userProfile?.displayName || 'Admin'
+                      );
+                      setStudent({ ...student, documents: nextDocs });
+                      setDocTitleInput('');
+                      setDocMsg({ type: 'success', text: `Uploaded "${newDoc.title}" securely to Firebase Storage.` });
+                    } catch (err: any) {
+                      setDocMsg({ type: 'error', text: formatStorageError(err) });
+                    } finally {
+                      setUploadingDoc(false);
+                      e.target.value = '';
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          )}
+
           {student.documents?.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               {student.documents.map((doc) => (
-                <div key={doc.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-blue-600" />
-                    <div>
-                      <div className="font-bold text-slate-800">{doc.title}</div>
+                <div key={doc.id} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileText className="w-5 h-5 text-blue-600 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-800 truncate">{doc.title}</div>
                       <div className="text-[10px] text-slate-400">Uploaded: {doc.uploadDate}</div>
                     </div>
                   </div>
-                  {doc.dataUrl && (
+                  {(doc.url || doc.dataUrl) && (
                     <a
-                      href={doc.dataUrl}
+                      href={doc.url || doc.dataUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       download={doc.title}
-                      className="text-xs text-blue-600 hover:underline font-semibold"
+                      className="text-xs text-blue-600 hover:underline font-semibold shrink-0"
                     >
                       View / Download
                     </a>

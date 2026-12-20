@@ -153,7 +153,7 @@ cd android && ./gradlew assembleDebug
                 <a
                   href={apkUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   download="Stepping-Stone-Academy.apk"
                   className="shrink-0 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-2 transition"
                 >
@@ -267,7 +267,7 @@ cd android && ./gradlew assembleDebug
               <a
                 href={permanentUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-lg flex items-center gap-1"
               >
                 <ExternalLink className="w-3.5 h-3.5" />

@@ -140,6 +140,7 @@ export const Examinations: React.FC<ExaminationsProps> = ({ onOpenShareModal }) 
       admissionNo: student.admissionNo,
       class: student.currentClass,
       parentEmail: student.parentEmail || '',
+      parentPhoneE164: student.parentPhoneE164 || (student.parentPhone ? `+91${student.parentPhone.replace(/\D/g, '').slice(-10)}` : ''),
       marks: {},
       totalObtained: 0,
       maxMarks: exam.subjects.reduce((a, s) => a + s.maxMarks, 0),
@@ -166,6 +167,10 @@ export const Examinations: React.FC<ExaminationsProps> = ({ onOpenShareModal }) 
       [studentId]: {
         ...existing,
         parentEmail: student.parentEmail || existing.parentEmail || '',
+        parentPhoneE164:
+          student.parentPhoneE164 ||
+          existing.parentPhoneE164 ||
+          (student.parentPhone ? `+91${student.parentPhone.replace(/\D/g, '').slice(-10)}` : ''),
         marks: newMarks,
         totalObtained: total,
         percentage: pct,

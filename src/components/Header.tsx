@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Users,
   Share2,
+  Link2,
 } from 'lucide-react';
 import { Logo } from './Logo';
 import { useAuth } from '../context/AuthContext';
@@ -40,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
     isTeacher,
     isParent,
     signOut,
-    signInWithGoogle,
+    openAuthModal,
     switchRoleForDemo,
   } = useAuth();
 
@@ -234,7 +235,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {currentUser.displayName || 'Authorized User'}
                   </div>
                   <div className="text-[10px] text-slate-500 leading-tight">
-                    {currentUser.email}
+                    {currentUser.email || currentUser.phoneNumber || 'Verified Account'}
                   </div>
                 </div>
                 {currentUser.photoURL ? (
@@ -245,22 +246,31 @@ export const Header: React.FC<HeaderProps> = ({
                   />
                 ) : (
                   <div className="w-7 h-7 rounded-full bg-blue-700 text-white font-bold flex items-center justify-center text-xs">
-                    {(currentUser.displayName || 'U')[0].toUpperCase()}
+                    {(currentUser.displayName || currentUser.phoneNumber || 'U')[0].toUpperCase()}
                   </div>
                 )}
               </button>
 
               {userMenuOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs"
+                  className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs"
                   onClick={() => setUserMenuOpen(false)}
                 >
                   <div className="px-3 py-2 border-b border-slate-100">
                     <div className="font-bold text-slate-900 truncate">
                       {currentUser.displayName || 'Signed In'}
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate">{currentUser.email}</div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {currentUser.email || currentUser.phoneNumber}
+                    </div>
                   </div>
+                  <button
+                    onClick={() => openAuthModal('link')}
+                    className="w-full text-left px-3 py-2 hover:bg-slate-50 text-slate-700 flex items-center gap-2"
+                  >
+                    <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+                    Link Google / Mobile
+                  </button>
                   {isAdmin && (
                     <button
                       onClick={onOpenAdminSlots}
@@ -285,11 +295,11 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           ) : (
             <button
-              onClick={() => signInWithGoogle().catch(() => {})}
+              onClick={() => openAuthModal('signin')}
               className="px-3.5 py-1.5 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs font-semibold shadow-2xs flex items-center gap-1.5 transition"
             >
               <User className="w-3.5 h-3.5" />
-              <span>Google Sign-In</span>
+              <span>Sign In</span>
             </button>
           )}
         </div>

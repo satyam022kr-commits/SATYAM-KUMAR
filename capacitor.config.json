@@ -5,15 +5,20 @@
   "server": {
     "androidScheme": "https",
     "allowNavigation": [
-      "ais-pre-d62l5zobcbzo436bf5iaob-535320231083.asia-northeast1.run.app",
-      "*.firebaseapp.com",
-      "*.googleapis.com",
-      "accounts.google.com"
+      "ais-pre-d62l5zobcbzo436bf5iaob-535320231083.asia-northeast1.run.app"
     ]
   },
   "android": {
     "backgroundColor": "#0f2b5c",
-    "allowMixedContent": false,
-    "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com",
+        "phone"
+      ]
+    }
   }
 }

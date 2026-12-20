@@ -335,7 +335,7 @@ export const AdminSlotsModal: React.FC<AdminSlotsModalProps> = ({ isOpen, onClos
                           onClick={() => {
                             const baseUrl = getAppBaseUrl();
                             openWhatsAppShare(
-                              `Hello ${record.displayName},\n\nHere is your secure Admin Portal link for STEPPING STONE ACADEMY (Slot ${slotNum}: ${roleTitle}):\n👉 ${baseUrl}\n\nOpen on your phone and tap "Google Sign-In" with your authorized email (${record.email}).`,
+                              `Hello ${record.displayName},\n\nHere is your secure Admin Portal link for STEPPING STONE ACADEMY (Slot ${slotNum}: ${roleTitle}):\n👉 ${baseUrl}\n\nOpen on your phone and tap "Sign In" using your authorized Google email (${record.email})${record.phone ? ` or Mobile OTP (${record.phone})` : ''}.`,
                               baseUrl
                             );
                           }}
@@ -413,7 +413,7 @@ export const AdminSlotsModal: React.FC<AdminSlotsModalProps> = ({ isOpen, onClos
                         </div>
                         <div>
                           <label className="block text-slate-700 font-medium mb-1">
-                            Mobile Number (WhatsApp)
+                            Mobile Number (+91 OTP Login &amp; WhatsApp)
                           </label>
                           <input
                             type="tel"
@@ -469,8 +469,8 @@ export const AdminSlotsModal: React.FC<AdminSlotsModalProps> = ({ isOpen, onClos
             </p>
             <ol className="text-xs text-slate-600 space-y-1.5 pl-2 list-decimal list-inside">
               <li>Open the school app or permanent link on mobile.</li>
-              <li>Tap <strong>Google Sign-In</strong> in the top header.</li>
-              <li>Select his authorized email address configured in <strong>Admin Slot 2</strong>.</li>
+              <li>Tap <strong>Sign In</strong> in the top header.</li>
+              <li>Sign in with his authorized Google email OR <strong>+91 Mobile OTP</strong> configured in <strong>Admin Slot 2</strong>.</li>
               <li>Cloud Firestore rules instantly verify his active Slot 2 authorization and unlock full admin controls.</li>
             </ol>
           </div>

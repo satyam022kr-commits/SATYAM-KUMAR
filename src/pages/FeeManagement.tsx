@@ -138,6 +138,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({
         admissionNo: student.admissionNo,
         class: student.currentClass,
         parentEmail: student.parentEmail || '',
+        parentPhoneE164: student.parentPhoneE164 || (student.parentPhone ? `+91${student.parentPhone.replace(/\D/g, '').slice(-10)}` : ''),
         amount: Number(amount),
         feeType,
         paymentMethod,
@@ -551,7 +552,7 @@ export const FeeManagement: React.FC<FeeManagementProps> = ({
                                 `Dear Parent, This is a gentle reminder from STEPPING STONE ACADEMY, Begusarai. The pending fee balance for ${st.fullName} (${st.currentClass}) is Rs. ${due}. Please clear the dues at your earliest convenience. Founder: Aryan Raj (Sonu)`
                               )}`}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-md text-[11px] flex items-center gap-1 transition"
                               title="Send WhatsApp Reminder"
                             >

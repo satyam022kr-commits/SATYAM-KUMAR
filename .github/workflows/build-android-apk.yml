@@ -25,9 +25,41 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Restore Firebase google-services.json (if configured in Secrets)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            mkdir -p android/app
+            if echo "$GOOGLE_SERVICES_JSON" | grep -q "project_info"; then
+              printf "%s" "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            else
+              printf "%s" "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+            fi
+            echo "google-services.json written to android/app/google-services.json"
+          else
+            echo "No GOOGLE_SERVICES_JSON secret configured; continuing without native Google Services file."
+          fi
+
+      - name: Restore Android Release Keystore (if configured in Secrets)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p android/app
+            printf "%s" "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/ssa-release.keystore
+            echo "HAS_RELEASE_KEYSTORE=true" >> "$GITHUB_ENV"
+            echo "SSA_KEYSTORE_PATH=$(pwd)/android/app/ssa-release.keystore" >> "$GITHUB_ENV"
+            echo "Release keystore restored."
+          else
+            echo "HAS_RELEASE_KEYSTORE=false" >> "$GITHUB_ENV"
+            echo "No ANDROID_KEYSTORE_BASE64 secret configured; building Debug APK only."
+          fi
+
       - name: Install dependencies & sync Capacitor Android
         env:
           NODE_OPTIONS: --max-old-space-size=4096
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
@@ -62,22 +94,38 @@ jobs:
 
           echo "sdk.dir=$SDK_DIR" > android/local.properties
 
-      - name: Build Android APK
+      - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Prepare APK file
+      - name: Build Signed Release APK (if keystore configured)
+        if: env.HAS_RELEASE_KEYSTORE == 'true'
+        working-directory: android
+        env:
+          SSA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SSA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SSA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare APK artifacts
         run: |
           mkdir -p apk-output
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/Stepping-Stone-Academy-Debug.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk apk-output/Stepping-Stone-Academy.apk
+          if [ "$HAS_RELEASE_KEYSTORE" = "true" ] && [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk apk-output/Stepping-Stone-Academy-Release.apk
+            cp android/app/build/outputs/apk/release/app-release.apk apk-output/Stepping-Stone-Academy.apk
+            echo "Prepared signed Release APK as primary Stepping-Stone-Academy.apk."
+          fi
 
       - name: Upload Stepping Stone Academy APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Stepping-Stone-Academy-APK
-          path: apk-output/Stepping-Stone-Academy.apk
+          path: apk-output/*.apk
           retention-days: 30
 
       - name: Publish Direct Mobile APK Download (GitHub Releases)
@@ -88,7 +136,8 @@ jobs:
           body: |
             Official Android APK for STEPPING STONE ACADEMY (Hemra Chauk, Begusarai, Bihar).
             Direct mobile APK download: click `Stepping-Stone-Academy.apk` below.
-          files: apk-output/Stepping-Stone-Academy.apk
+            Debug and signed Release builds (when release keystore secrets are configured) are attached.
+          files: apk-output/*.apk
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

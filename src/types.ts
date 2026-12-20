@@ -38,6 +38,7 @@ export interface AdminRecord {
   slot: 1 | 2 | 3;
   designation: string;
   phone?: string;
+  phoneE164?: string;
   status?: 'active' | 'inactive';
   addedAt: string;
 }
@@ -48,6 +49,7 @@ export interface UserProfile {
   displayName: string;
   role: UserRole;
   phone?: string;
+  phoneE164?: string;
   linkedStudentIds?: string[];
   assignedClasses?: SchoolClass[];
   assignedSubjects?: string[];
@@ -71,6 +73,8 @@ export interface StudentDocument {
   title: string;
   type: string;
   dataUrl?: string;
+  url?: string;
+  storagePath?: string;
   uploadDate: string;
 }
 
@@ -79,11 +83,13 @@ export interface Student {
   admissionNo: string;
   fullName: string;
   photoUrl?: string;
+  photoStoragePath?: string;
   dob: string;
   gender: 'Male' | 'Female' | 'Other';
   fatherName: string;
   motherName: string;
   parentPhone: string;
+  parentPhoneE164?: string;
   parentEmail?: string;
   alternatePhone?: string;
   address: string;
@@ -112,6 +118,7 @@ export interface Payment {
   admissionNo: string;
   class: SchoolClass;
   parentEmail?: string;
+  parentPhoneE164?: string;
   amount: number;
   feeType: 'Admission Fee' | 'Monthly Tuition' | 'Quarterly Fee' | 'Annual Fee' | 'Examination Fee' | 'Transport' | 'Other';
   paymentMethod: PaymentMethod;
@@ -168,6 +175,7 @@ export interface ExamResult {
   admissionNo: string;
   class: SchoolClass;
   parentEmail?: string;
+  parentPhoneE164?: string;
   marks: Record<string, number>; // subjectName -> marksObtained
   totalObtained: number;
   maxMarks: number;
@@ -182,6 +190,7 @@ export interface Teacher {
   fullName: string;
   email: string;
   phone: string;
+  phoneE164?: string;
   qualification: string;
   designation: string;
   joiningDate: string;

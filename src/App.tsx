@@ -11,6 +11,7 @@ import { Sidebar } from './components/Sidebar';
 import { AdminSlotsModal } from './components/AdminSlotsModal';
 import { AndroidApkModal } from './components/AndroidApkModal';
 import { ShareModal } from './components/ShareModal';
+import { AuthModal } from './components/AuthModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SplashScreen } from './components/SplashScreen';
 import { ShareOptions } from './services/shareService';
@@ -38,7 +39,10 @@ function MainApp() {
     loading,
     authNotice,
     clearAuthNotice,
-    signInWithGoogle,
+    isAuthModalOpen,
+    authModalMode,
+    openAuthModal,
+    closeAuthModal,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<string>('website');
@@ -98,11 +102,7 @@ function MainApp() {
 
   const handleGoToPortalFromWebsite = async (requestedRole?: string) => {
     if (!currentUser) {
-      try {
-        await signInWithGoogle();
-      } catch {
-        // Error banner handled in AuthContext authNotice
-      }
+      openAuthModal('signin');
       return;
     }
     if (isAdmin) {
@@ -166,13 +166,13 @@ function MainApp() {
               <User className="w-12 h-12 text-blue-700 mx-auto" />
               <h2 className="text-lg font-bold text-slate-900">Sign In Required</h2>
               <p className="text-xs text-slate-500">
-                Please sign in with your authorized Google account to access the STEPPING STONE ACADEMY school portal.
+                Please sign in with your authorized Google account or Mobile OTP (+91) to access the STEPPING STONE ACADEMY school portal.
               </p>
               <button
-                onClick={() => signInWithGoogle().catch(() => {})}
+                onClick={() => openAuthModal('signin')}
                 className="px-5 py-2.5 bg-blue-800 hover:bg-blue-900 text-white rounded-xl text-xs font-bold shadow-sm transition"
               >
-                Sign In with Google
+                Sign In (Google or Mobile OTP)
               </button>
             </div>
           ) : (
@@ -263,6 +263,12 @@ function MainApp() {
         isOpen={isShareOpen}
         onClose={() => setIsShareOpen(false)}
         customShare={customShare}
+      />
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={closeAuthModal}
+        initialMode={authModalMode}
       />
 
       {/* Offline Status Connectivity Banner */}

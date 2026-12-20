@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules for STEPPING STONE ACADEMY
+// Deploy in Firebase Console -> Storage -> Rules (Click "Publish")
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasVerifiedPhone() {
+      return isSignedIn()
+        && request.auth.token.phone_number is string;
+    }
+
+    function isFounder() {
+      return hasVerifiedEmail() && (
+        request.auth.token.email.lower() == 'satyam022kr@gmail.com' ||
+        request.auth.token.email.lower() == 'aryanraj.sonu@steppingstone.edu' ||
+        request.auth.token.email.lower() == 'aryanraj.sonu@gmail.com'
+      );
+    }
+
+    function slotMatchesCaller(data) {
+      return data.get('status', 'active') == 'active' && (
+        (hasVerifiedEmail() && data.get('email', '').lower() == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && data.get('phoneE164', '') == request.auth.token.phone_number)
+      );
+    }
+
+    function isActiveAdminUid() {
+      return isSignedIn()
+        && firestore.exists(/databases/ai-studio-steppingstoneaca-6fab4f90-b0ad-4737-8f5e-efbcdaf2cd35/documents/admins/$(request.auth.uid))
+        && firestore.get(/databases/ai-studio-steppingstoneaca-6fab4f90-b0ad-4737-8f5e-efbcdaf2cd35/documents/admins/$(request.auth.uid)).data.get('status', 'active') == 'active';
+    }
+
+    // Combined single-fetch per slot (keeps total cross-service lookups well below Firebase's 20-call limit)
+    function isActiveSlot(slotDocId) {
+      return firestore.exists(/databases/ai-studio-steppingstoneaca-6fab4f90-b0ad-4737-8f5e-efbcdaf2cd35/documents/admins/$(slotDocId))
+        && slotMatchesCaller(
+          firestore.get(/databases/ai-studio-steppingstoneaca-6fab4f90-b0ad-4737-8f5e-efbcdaf2cd35/documents/admins/$(slotDocId)).data
+        );
+    }
+
+    function isAuthorizedAdmin() {
+      return isFounder() ||
+        isActiveAdminUid() ||
+        isActiveSlot('slot_1') ||
+        isActiveSlot('slot_2') ||
+        isActiveSlot('slot_3');
+    }
+
+    // Strict default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Student profile photos & verification PDF/image documents
+    match /students/{studentKey}/{allFiles=**} {
+      allow read: if isSignedIn();
+      allow write: if isAuthorizedAdmin()
+        && request.resource.size < 10 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/.*') ||
+          request.resource.contentType == 'application/pdf'
+        );
+      allow delete: if isAuthorizedAdmin();
+    }
+
+    // Central school cloud backups & Excel/PDF reports (Zero OAuth secrets required!)
+    // Read/Upload: All 3 authorized Admins (Google OR Phone OTP). Delete: Founder ONLY.
+    match /school_backups/{folderName}/{fileName} {
+      allow read: if isAuthorizedAdmin();
+      allow create, update: if isAuthorizedAdmin()
+        && request.resource.size < 25 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/json' ||
+          request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+          request.resource.contentType == 'application/pdf'
+        );
+      allow delete: if isFounder();
+    }
+  }
+}

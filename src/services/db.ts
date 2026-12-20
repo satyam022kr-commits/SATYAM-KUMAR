@@ -13,6 +13,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
+import { toE164IN } from '../utils/phone';
 import {
   Student,
   Payment,
@@ -172,8 +173,12 @@ export async function getAdminRecords(): Promise<AdminRecord[]> {
   }
 }
 
-// Scoped query for signed-in user to check if their email matches any Admin slot without listing all admins
-export async function getAdminRecordForCurrentUser(email: string, uid: string): Promise<AdminRecord | null> {
+// Scoped query for signed-in user to check if their email OR verified phone matches any Admin slot without listing all admins
+export async function getAdminRecordForCurrentUser(
+  email: string,
+  uid: string,
+  phoneNumber?: string
+): Promise<AdminRecord | null> {
   if (!auth.currentUser) return null;
   try {
     const cleanEmail = email.toLowerCase().trim();
@@ -182,6 +187,15 @@ export async function getAdminRecordForCurrentUser(email: string, uid: string): 
       const snap = await getDocs(q);
       if (!snap.empty) {
         const d = snap.docs[0];
+        return { id: d.id, ...(d.data() as Omit<AdminRecord, 'id'>) };
+      }
+    }
+    const cleanPhoneE164 = toE164IN(phoneNumber);
+    if (cleanPhoneE164) {
+      const pq = query(collection(db, 'admins'), where('phoneE164', '==', cleanPhoneE164));
+      const psnap = await getDocs(pq);
+      if (!psnap.empty) {
+        const d = psnap.docs[0];
         return { id: d.id, ...(d.data() as Omit<AdminRecord, 'id'>) };
       }
     }
@@ -207,6 +221,8 @@ export async function setAdminSlot(
 ): Promise<void> {
   const canonicalId = `slot_${slot}`;
   const cleanEmail = email.toLowerCase().trim();
+  const cleanPhone = (phone || '').trim();
+  const cleanPhoneE164 = toE164IN(cleanPhone);
   const resolvedUid = uid.trim() || canonicalId;
   const adminDoc: Omit<AdminRecord, 'id'> = {
     uid: resolvedUid,
@@ -215,7 +231,8 @@ export async function setAdminSlot(
     role: slot === 1 ? 'super_admin' : 'admin',
     slot,
     designation: designation.trim(),
-    phone: (phone || '').trim(),
+    phone: cleanPhone,
+    phoneE164: cleanPhoneE164,
     status,
     addedAt: new Date().toISOString(),
   };
@@ -331,6 +348,7 @@ export async function addStudent(
   const newStudent: Omit<Student, 'id'> = {
     ...studentData,
     parentEmail: studentData.parentEmail ? studentData.parentEmail.toLowerCase().trim() : '',
+    parentPhoneE164: toE164IN(studentData.parentPhone),
     admissionNo,
     totalFeePaid: 0,
     pendingFee: studentData.annualFee,
@@ -362,8 +380,14 @@ export async function updateStudent(
 ): Promise<void> {
   try {
     const docRef = doc(db, 'students', studentId);
-    const dataToUpdate = {
+    const dataToUpdate: Partial<Student> = {
       ...updatedData,
+      ...(updatedData.parentEmail !== undefined
+        ? { parentEmail: updatedData.parentEmail.toLowerCase().trim() }
+        : {}),
+      ...(updatedData.parentPhone !== undefined
+        ? { parentPhoneE164: toE164IN(updatedData.parentPhone) }
+        : {}),
       updatedAt: new Date().toISOString(),
     };
     await updateDoc(docRef, dataToUpdate);
@@ -478,6 +502,19 @@ export async function getStudentsByParentEmail(email: string): Promise<Student[]
   try {
     const cleanEmail = email.toLowerCase().trim();
     const q = query(collection(db, 'students'), where('parentEmail', '==', cleanEmail));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Student, 'id'>) }));
+  } catch {
+    return [];
+  }
+}
+
+// Scoped query for Phone Auth Parents matching normalized E.164 phone number
+export async function getStudentsByParentPhone(phoneNumber: string): Promise<Student[]> {
+  const cleanPhoneE164 = toE164IN(phoneNumber);
+  if (!auth.currentUser || !cleanPhoneE164) return [];
+  try {
+    const q = query(collection(db, 'students'), where('parentPhoneE164', '==', cleanPhoneE164));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Student, 'id'>) }));
   } catch {
@@ -861,6 +898,7 @@ export async function addTeacher(
   const normalizedTeacher: Omit<Teacher, 'id'> = {
     ...teacherData,
     email: teacherData.email ? teacherData.email.toLowerCase().trim() : '',
+    phoneE164: toE164IN(teacherData.phone),
   };
   try {
     const docRef = await addDoc(collection(db, 'teachers'), normalizedTeacher);
@@ -885,6 +923,7 @@ export async function updateTeacher(
   const normalizedUpdate: Partial<Teacher> = {
     ...teacherData,
     ...(teacherData.email !== undefined ? { email: teacherData.email.toLowerCase().trim() } : {}),
+    ...(teacherData.phone !== undefined ? { phoneE164: toE164IN(teacherData.phone) } : {}),
   };
   try {
     await updateDoc(doc(db, 'teachers', teacherId), normalizedUpdate);
@@ -918,6 +957,22 @@ export async function getTeacherByEmail(email: string): Promise<Teacher | null> 
   try {
     const cleanEmail = email.toLowerCase().trim();
     const q = query(collection(db, 'teachers'), where('email', '==', cleanEmail));
+    const snap = await getDocs(q);
+    if (!snap.empty) {
+      const d = snap.docs[0];
+      return { id: d.id, ...(d.data() as Omit<Teacher, 'id'>) };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getTeacherByPhone(phoneNumber: string): Promise<Teacher | null> {
+  const cleanPhoneE164 = toE164IN(phoneNumber);
+  if (!auth.currentUser || !cleanPhoneE164) return null;
+  try {
+    const q = query(collection(db, 'teachers'), where('phoneE164', '==', cleanPhoneE164));
     const snap = await getDocs(q);
     if (!snap.empty) {
       const d = snap.docs[0];

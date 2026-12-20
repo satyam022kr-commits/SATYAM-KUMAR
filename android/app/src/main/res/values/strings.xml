@@ -4,4 +4,5 @@
     <string name="title_activity_main">STEPPING STONE ACADEMY</string>
     <string name="package_name">com.steppingstone.academy</string>
     <string name="custom_url_scheme">com.steppingstone.academy</string>
+    <string name="default_web_client_id">539732454544-rpcjl3kujmtvd3q12uak018f1hjc7tiq.apps.googleusercontent.com</string>
 </resources>

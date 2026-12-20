@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SchoolClass, SCHOOL_CLASSES, StudentDocument } from '../types';
 import { addStudent, generateAdmissionNumber, getSystemConfig } from '../services/db';
+import { uploadStudentPhoto, uploadStudentDocument, formatStorageError } from '../services/storageService';
 import { useAuth } from '../context/AuthContext';
 
 interface AdmissionsProps {
@@ -43,6 +44,10 @@ export const Admissions: React.FC<AdmissionsProps> = ({ onAdmissionSuccess, onCa
   const [previousSchool, setPreviousSchool] = useState('');
   const [annualFee, setAnnualFee] = useState<number>(12000);
   const [photoUrl, setPhotoUrl] = useState('');
+  const [photoStoragePath, setPhotoStoragePath] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [storageNote, setStorageNote] = useState('');
   const [documents, setDocuments] = useState<StudentDocument[]>([]);
   const [docTitle, setDocTitle] = useState('');
 
@@ -74,70 +79,112 @@ export const Admissions: React.FC<AdmissionsProps> = ({ onAdmissionSuccess, onCa
     loadClassDefaultFee(newCls);
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setErrorMsg('');
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 320;
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
+    setStorageNote('');
+    setUploadingPhoto(true);
+    try {
+      const storageKey = admissionNo || `adm_${Date.now()}`;
+      const uploaded = await uploadStudentPhoto(storageKey, file);
+      setPhotoUrl(uploaded.url);
+      setPhotoStoragePath(uploaded.storagePath);
+      setStorageNote('Photo uploaded securely to Firebase Storage.');
+    } catch (err: any) {
+      const storageReason = formatStorageError(err);
+      // Graceful fallback: compress to compact JPEG data URL if Firebase Storage bucket/rules aren't active yet
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 320;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
           }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          setPhotoUrl(canvas.toDataURL('image/jpeg', 0.75));
-        } else {
-          setPhotoUrl(reader.result as string);
-        }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            setPhotoUrl(canvas.toDataURL('image/jpeg', 0.75));
+          } else {
+            setPhotoUrl(reader.result as string);
+          }
+          setPhotoStoragePath('');
+          setStorageNote(`Saved as compressed inline photo (${storageReason})`);
+        };
+        img.onerror = () => setErrorMsg('Could not read selected photo image.');
+        img.src = reader.result as string;
       };
-      img.onerror = () => setErrorMsg('Could not read selected photo image.');
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
-  const handleAddDocument = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAddDocument = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setErrorMsg('');
-    if (file.size > 350 * 1024) {
-      setErrorMsg(`Document "${file.name}" is larger than 350 KB. Please upload a compressed image or PDF under 350 KB.`);
-      e.target.value = '';
-      return;
-    }
-    const existingBytes = documents.reduce((acc, d) => acc + (d.dataUrl?.length || 0), 0);
-    if (existingBytes > 600 * 1024) {
-      setErrorMsg('Total attached document size exceeds cloud limit (600 KB). Please remove an older file or compress before uploading.');
-      e.target.value = '';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onloadend = () => {
+    setStorageNote('');
+    setUploadingDoc(true);
+    try {
+      const storageKey = admissionNo || `adm_${Date.now()}`;
+      const uploaded = await uploadStudentDocument(storageKey, file);
       const newDoc: StudentDocument = {
         id: 'doc_' + Date.now(),
         title: docTitle.trim() || file.name,
         type: file.type,
-        dataUrl: reader.result as string,
+        url: uploaded.url,
+        storagePath: uploaded.storagePath,
         uploadDate: new Date().toISOString().split('T')[0],
       };
       setDocuments((prev) => [...prev, newDoc]);
       setDocTitle('');
-    };
-    reader.readAsDataURL(file);
+      setStorageNote(`Document "${newDoc.title}" uploaded securely to Firebase Storage.`);
+    } catch (err: any) {
+      const storageReason = formatStorageError(err);
+      // Fallback with size guard if Storage bucket/rules aren't enabled yet
+      if (file.size > 350 * 1024) {
+        setErrorMsg(`Document "${file.name}" is larger than 350 KB and Firebase Storage upload failed: ${storageReason}`);
+        e.target.value = '';
+        setUploadingDoc(false);
+        return;
+      }
+      const existingBytes = documents.reduce((acc, d) => acc + (d.dataUrl?.length || 0), 0);
+      if (existingBytes > 600 * 1024) {
+        setErrorMsg('Total inline document size exceeds cloud limit (600 KB). Enable Firebase Storage rules for larger files.');
+        e.target.value = '';
+        setUploadingDoc(false);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const newDoc: StudentDocument = {
+          id: 'doc_' + Date.now(),
+          title: docTitle.trim() || file.name,
+          type: file.type,
+          dataUrl: reader.result as string,
+          uploadDate: new Date().toISOString().split('T')[0],
+        };
+        setDocuments((prev) => [...prev, newDoc]);
+        setDocTitle('');
+        setStorageNote('Document attached inline (enable Firebase Storage rules for full cloud file storage).');
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      setUploadingDoc(false);
+      e.target.value = '';
+    }
   };
 
   const handleRemoveDoc = (id: string) => {
@@ -183,6 +230,7 @@ export const Admissions: React.FC<AdmissionsProps> = ({ onAdmissionSuccess, onCa
         previousSchool: previousSchool.trim(),
         annualFee: Number(annualFee) || 0,
         photoUrl: photoUrl || '',
+        ...(photoStoragePath ? { photoStoragePath } : {}),
         documents,
         status: 'active' as const,
         academicHistory: [
@@ -281,12 +329,13 @@ export const Admissions: React.FC<AdmissionsProps> = ({ onAdmissionSuccess, onCa
                   <label className="cursor-pointer flex flex-col items-center justify-center p-3 text-center">
                     <Camera className="w-6 h-6 text-slate-400 group-hover:text-blue-600 mb-1" />
                     <span className="text-[11px] font-semibold text-slate-500 group-hover:text-blue-600">
-                      Upload Photo
+                      {uploadingPhoto ? 'Uploading...' : 'Upload Photo'}
                     </span>
                     <span className="text-[9px] text-slate-400">JPG, PNG (Passport)</span>
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={uploadingPhoto}
                       onChange={handlePhotoUpload}
                       className="hidden"
                     />
@@ -553,15 +602,19 @@ export const Admissions: React.FC<AdmissionsProps> = ({ onAdmissionSuccess, onCa
               />
               <label className="cursor-pointer px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold flex items-center gap-2 transition">
                 <Upload className="w-3.5 h-3.5 text-slate-600" />
-                <span>Upload Document File</span>
+                <span>{uploadingDoc ? 'Uploading...' : 'Upload Document File'}</span>
                 <input
                   type="file"
                   accept=".pdf,image/*"
+                  disabled={uploadingDoc}
                   onChange={handleAddDocument}
                   className="hidden"
                 />
               </label>
             </div>
+            {storageNote && (
+              <p className="text-[11px] text-blue-700 font-medium">{storageNote}</p>
+            )}
 
             {documents.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">

@@ -10,13 +10,13 @@ export const Logo: React.FC<LogoProps> = ({ size = 'md', showSubtitle = true, li
   const getDims = () => {
     switch (size) {
       case 'sm':
-        return { w: 32, h: 32, text: 'text-sm', sub: 'text-[9px]' };
+        return { w: 36, h: 36, text: 'text-sm', sub: 'text-[9px]' };
       case 'lg':
-        return { w: 56, h: 56, text: 'text-xl', sub: 'text-xs' };
+        return { w: 60, h: 60, text: 'text-xl', sub: 'text-xs' };
       case 'xl':
-        return { w: 72, h: 72, text: 'text-2xl', sub: 'text-sm' };
+        return { w: 80, h: 80, text: 'text-2xl', sub: 'text-sm' };
       default:
-        return { w: 42, h: 42, text: 'text-base', sub: 'text-[11px]' };
+        return { w: 46, h: 46, text: 'text-base', sub: 'text-[11px]' };
     }
   };
 
@@ -24,7 +24,7 @@ export const Logo: React.FC<LogoProps> = ({ size = 'md', showSubtitle = true, li
 
   return (
     <div className="flex items-center gap-3">
-      {/* SVG Crest */}
+      {/* SVG Crest with School Name centered inside the emblem */}
       <div className="relative shrink-0 flex items-center justify-center">
         <svg
           width={dims.w}
@@ -44,37 +44,73 @@ export const Logo: React.FC<LogoProps> = ({ size = 'md', showSubtitle = true, li
 
           {/* Inner Accent Crest */}
           <path
-            d="M50 12 L80 24 C80 54 50 82 50 85 C50 82 20 54 20 24 Z"
+            d="M50 11 L81 23 C81 55 50 83 50 86 C50 83 19 55 19 23 Z"
             fill="#1e3a8a"
           />
 
-          {/* Stepping Stones Pattern (Rising Steps) */}
-          <rect x="32" y="62" width="36" height="5" rx="2" fill="#f59e0b" />
-          <rect x="38" y="53" width="24" height="5" rx="2" fill="#fbbf24" />
-          <rect x="44" y="44" width="12" height="5" rx="2" fill="#fef08a" />
+          {/* Star of Excellence & Torch Flame (Top) */}
+          <circle cx="50" cy="16" r="1.8" fill="#ffffff" />
+          <path
+            d="M50 18 C47.5 22 46 24 48.5 26.5 C51 28 52.5 25.5 52.5 24 C54 25.5 54 27.5 51.5 29 C49 30.5 45 27.5 50 18 Z"
+            fill="#f59e0b"
+          />
 
           {/* Open Book of Knowledge */}
           <path
-            d="M32 36 C38 33 46 33 50 35 C54 33 62 33 68 36 L68 44 C62 41 54 41 50 43 C46 41 38 41 32 44 Z"
+            d="M36 32 C41 29.8 47 29.8 50 31.3 C53 29.8 59 29.8 64 32 L64 37.5 C59 35.3 53 35.3 50 36.8 C47 35.3 41 35.3 36 37.5 Z"
             fill="#ffffff"
           />
-          <line x1="50" y1="35" x2="50" y2="44" stroke="#0f2b5c" strokeWidth="1.5" />
+          <line x1="50" y1="31.3" x2="50" y2="37.5" stroke="#0f2b5c" strokeWidth="1.2" />
 
-          {/* Torch Flame (Top) */}
-          <path
-            d="M50 20 C47 25 45 27 48 30 C51 32 53 29 53 27 C55 29 55 31 52 33 C49 35 44 31 50 20 Z"
-            fill="#f59e0b"
+          {/* Center Emblem Ribbon with School Name */}
+          <rect
+            x="9"
+            y="40"
+            width="82"
+            height="21"
+            rx="4"
+            fill="#0a1f44"
+            stroke="#fbbf24"
+            strokeWidth="1.6"
           />
-          {/* Star of Excellence */}
-          <circle cx="50" cy="18" r="2" fill="#ffffff" />
+          <text
+            x="50"
+            y="49"
+            textAnchor="middle"
+            fill="#ffffff"
+            fontSize="7.4"
+            fontWeight="800"
+            letterSpacing="0.55"
+            style={{ fontFamily: "'Cinzel', Georgia, serif" }}
+          >
+            STEPPING STONE
+          </text>
+          <text
+            x="50"
+            y="57.5"
+            textAnchor="middle"
+            fill="#fbbf24"
+            fontSize="6.8"
+            fontWeight="800"
+            letterSpacing="1.35"
+            style={{ fontFamily: "'Cinzel', Georgia, serif" }}
+          >
+            ACADEMY
+          </text>
+
+          {/* Stepping Stones Pattern (Lower Crest) */}
+          <rect x="38" y="65" width="24" height="4" rx="1.8" fill="#fef08a" />
+          <rect x="34" y="71" width="32" height="4" rx="1.8" fill="#fbbf24" />
+          <rect x="41" y="77" width="18" height="3.5" rx="1.5" fill="#f59e0b" />
         </svg>
       </div>
 
       <div>
         <div
-          className={`font-extrabold tracking-tight leading-none ${
+          className={`font-extrabold tracking-wide leading-none ${
             lightMode ? 'text-white' : 'text-slate-900'
           } ${dims.text}`}
+          style={{ fontFamily: "'Cinzel', Georgia, serif" }}
         >
           STEPPING STONE ACADEMY
         </div>

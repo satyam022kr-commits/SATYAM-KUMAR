@@ -28,6 +28,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email is string && request.auth.token.email_verified == true;
     }
 
+    function hasVerifiedPhone() {
+      return isSignedIn() && request.auth.token.phone_number is string;
+    }
+
     function isFounder() {
       return hasVerifiedEmail() && (
         request.auth.token.email.lower() == 'satyam022kr@gmail.com' ||
@@ -43,6 +47,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admins/$(slotDocId)).data.email == request.auth.token.email.lower();
     }
 
+    function isActiveSlotPhone(slotDocId) {
+      return hasVerifiedPhone()
+        && exists(/databases/$(database)/documents/admins/$(slotDocId))
+        && get(/databases/$(database)/documents/admins/$(slotDocId)).data.get('status', 'active') == 'active'
+        && get(/databases/$(database)/documents/admins/$(slotDocId)).data.get('phoneE164', '') == request.auth.token.phone_number;
+    }
+
     function isActiveAdminUid() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
@@ -56,7 +67,10 @@ service cloud.firestore {
         isActiveSlotEmail('slot_1') ||
         isActiveSlotEmail('slot_2') ||
         isActiveSlotEmail('slot_3') ||
-        isActiveSlotEmail('admin_slot_1')
+        isActiveSlotEmail('admin_slot_1') ||
+        isActiveSlotPhone('slot_1') ||
+        isActiveSlotPhone('slot_2') ||
+        isActiveSlotPhone('slot_3')
       );
     }
 
@@ -75,7 +89,10 @@ service cloud.firestore {
          (studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('linkedStudentIds', []))) ||
         (hasVerifiedEmail() &&
          exists(/databases/$(database)/documents/students/$(studentId)) &&
-         get(/databases/$(database)/documents/students/$(studentId)).data.parentEmail == request.auth.token.email.lower())
+         get(/databases/$(database)/documents/students/$(studentId)).data.parentEmail == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() &&
+         exists(/databases/$(database)/documents/students/$(studentId)) &&
+         get(/databases/$(database)/documents/students/$(studentId)).data.get('parentPhoneE164', '') == request.auth.token.phone_number)
       );
     }
 
@@ -84,11 +101,13 @@ service cloud.firestore {
       allow get: if isSignedIn() && (
         isAdmin() ||
         request.auth.uid == adminUid ||
-        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower())
+        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && resource.data.phoneE164 == request.auth.token.phone_number)
       );
       allow list: if isSignedIn() && (
         isAdmin() ||
-        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower())
+        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && resource.data.phoneE164 == request.auth.token.phone_number)
       );
       allow create, update, delete: if isFounder() && isValidId(adminUid);
     }
@@ -113,7 +132,8 @@ service cloud.firestore {
       allow list: if isSignedIn() && (
         isAdmin() ||
         isTeacher() ||
-        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && resource.data.parentPhoneE164 == request.auth.token.phone_number)
       );
       allow create, update: if isSignedIn() && isAdmin() && isValidId(studentId);
       allow delete: if isFounder() && isValidId(studentId);
@@ -124,12 +144,14 @@ service cloud.firestore {
       allow get: if isSignedIn() && (
         isAdmin() ||
         isLinkedParent(resource.data.studentId) ||
-        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && resource.data.parentPhoneE164 == request.auth.token.phone_number)
       );
       allow list: if isSignedIn() && (
         isAdmin() ||
         isLinkedParent(resource.data.studentId) ||
-        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && resource.data.parentPhoneE164 == request.auth.token.phone_number)
       );
       allow create: if isSignedIn() && isAdmin() && isValidId(paymentId);
       // Strictly immutable financial ledger: never overwrite or delete old payments
@@ -156,7 +178,8 @@ service cloud.firestore {
         isAdmin() ||
         isTeacher() ||
         isLinkedParent(resource.data.studentId) ||
-        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower())
+        (hasVerifiedEmail() && resource.data.parentEmail == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && resource.data.parentPhoneE164 == request.auth.token.phone_number)
       );
       allow create, update: if isSignedIn() && (isAdmin() || isTeacher()) && isValidId(resultId);
       allow delete: if isSignedIn() && isAdmin() && isValidId(resultId);
@@ -167,7 +190,8 @@ service cloud.firestore {
       allow get, list: if isSignedIn() && (
         isAdmin() ||
         isTeacher() ||
-        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower())
+        (hasVerifiedEmail() && resource.data.email == request.auth.token.email.lower()) ||
+        (hasVerifiedPhone() && resource.data.phoneE164 == request.auth.token.phone_number)
       );
       allow create, update, delete: if isSignedIn() && isAdmin() && isValidId(teacherId);
     }

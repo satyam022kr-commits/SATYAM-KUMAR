@@ -40,6 +40,8 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
   const [submitted, setSubmitted] = useState(false);
   const [apkDownloadUrl, setApkDownloadUrl] = useState('');
 
+  const [inquiryError, setInquiryError] = useState('');
+
   useEffect(() => {
     getSystemConfig()
       .then((cfg) => {
@@ -48,15 +50,41 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
       .catch(() => {});
   }, []);
 
+  const buildInquiryWhatsAppUrl = () => {
+    const cleanPhone = inquiryPhone.replace(/\D/g, '').slice(-10);
+    const lines = [
+      'Namaste, Admission Inquiry — STEPPING STONE ACADEMY',
+      `Parent Name: ${inquiryName.trim()}`,
+      `Mobile: +91 ${cleanPhone}`,
+      `Class Seeking Admission: ${inquiryClass}`,
+    ];
+    if (inquiryMessage.trim()) {
+      lines.push(`Message: ${inquiryMessage.trim()}`);
+    }
+    return `https://wa.me/919471852000?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inquiryName.trim() || !inquiryPhone.trim()) return;
+    const cleanPhone = inquiryPhone.replace(/\D/g, '');
+    if (!inquiryName.trim()) {
+      setInquiryError('Please enter the parent or guardian full name.');
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setInquiryError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    setInquiryError('');
+    const waUrl = buildInquiryWhatsAppUrl();
+    const anchor = document.createElement('a');
+    anchor.href = waUrl;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
     setSubmitted(true);
-    setTimeout(() => {
-      setInquiryName('');
-      setInquiryPhone('');
-      setInquiryMessage('');
-    }, 3000);
   };
 
   return (
@@ -110,7 +138,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
               <a
                 href={apkDownloadUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 download="Stepping-Stone-Academy.apk"
                 className="px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm rounded-xl shadow-lg transition flex items-center gap-2"
               >
@@ -256,18 +284,52 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
           {/* Inquiry Form */}
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-md">
             {submitted ? (
-              <div className="text-center py-10 space-y-3">
+              <div className="text-center py-8 space-y-3">
                 <CheckCircle className="w-12 h-12 text-emerald-600 mx-auto" />
-                <h3 className="text-base font-bold text-slate-900">Inquiry Received!</h3>
-                <p className="text-xs text-slate-500">
-                  Thank you for your interest in Stepping Stone Academy. Our admissions office will contact you shortly on your mobile number.
+                <h3 className="text-base font-bold text-slate-900">Ready to Send on WhatsApp</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  WhatsApp has been opened with your admission inquiry for the Stepping Stone Academy office (+91 94718 52000). Please tap Send in WhatsApp to complete your inquiry.
                 </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-2">
+                  <a
+                    href={buildInquiryWhatsAppUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition"
+                  >
+                    Open WhatsApp Again
+                  </a>
+                  <a
+                    href="tel:+919471852000"
+                    className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold rounded-xl transition"
+                  >
+                    Call Helpline
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setInquiryName('');
+                      setInquiryPhone('');
+                      setInquiryMessage('');
+                    }}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition"
+                  >
+                    New Inquiry
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleInquirySubmit} className="space-y-3.5 text-xs">
                 <h3 className="font-bold text-slate-900 text-sm pb-2 border-b border-slate-100">
                   Admission Inquiry Form
                 </h3>
+
+                {inquiryError && (
+                  <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                    {inquiryError}
+                  </p>
+                )}
 
                 <div>
                   <label className="block text-slate-700 font-semibold mb-1">Parent Full Name</label>
@@ -288,7 +350,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                     required
                     maxLength={10}
                     value={inquiryPhone}
-                    onChange={(e) => setInquiryPhone(e.target.value)}
+                    onChange={(e) => setInquiryPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="9876543210"
                     className="w-full px-3.5 py-2 border border-slate-300 rounded-xl outline-none"
                   />
@@ -324,7 +386,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                   type="submit"
                   className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow-2xs transition"
                 >
-                  Submit Admission Inquiry
+                  Send Inquiry via WhatsApp
                 </button>
               </form>
             )}

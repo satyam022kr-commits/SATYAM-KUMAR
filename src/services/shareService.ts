@@ -66,7 +66,14 @@ export async function executeShare(options: ShareOptions): Promise<{ success: bo
 export function openWhatsAppShare(text: string, url?: string): void {
   const targetUrl = url || getAppBaseUrl();
   const message = encodeURIComponent(`${text}\n\n👉 Access Portal: ${targetUrl}`);
-  window.open(`https://api.whatsapp.com/send?text=${message}`, '_blank');
+  const waUrl = `https://api.whatsapp.com/send?text=${message}`;
+  const anchor = document.createElement('a');
+  anchor.href = waUrl;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener noreferrer';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
 }
 
 export const SHARE_TEMPLATES = {

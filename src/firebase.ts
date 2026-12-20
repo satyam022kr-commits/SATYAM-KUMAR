@@ -1,14 +1,61 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getAuth, setPersistence, browserLocalPersistence } from 'firebase/auth';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  doc,
+  getDocFromServer,
+  type Firestore,
+} from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../firebase-applet-config.json';
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+export const isFirebaseConfigValid = Boolean(
+  firebaseConfig?.apiKey &&
+  firebaseConfig?.projectId &&
+  firebaseConfig?.authDomain &&
+  firebaseConfig?.appId
+);
 
-// Initialize Firestore with specific database ID as required
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+if (!isFirebaseConfigValid) {
+  console.error('Stepping Stone Academy: Bundled Firebase configuration is incomplete.');
+}
+
+// Initialize Firebase automatically with bundled public client config (no manual user setup required)
+export const app = initializeApp(firebaseConfig);
+
+const FIRESTORE_DATABASE_ID =
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
+  'ai-studio-steppingstoneaca-6fab4f90-b0ad-4737-8f5e-efbcdaf2cd35';
+
+// Initialize Firestore with multi-tab offline persistence (falls back cleanly if unavailable)
+let firestoreInstance: Firestore;
+try {
+  firestoreInstance = initializeFirestore(
+    app,
+    {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    },
+    FIRESTORE_DATABASE_ID
+  );
+} catch {
+  firestoreInstance = getFirestore(app, FIRESTORE_DATABASE_ID);
+}
+
+export const db = firestoreInstance;
 export const auth = getAuth(app);
+export const storage = getStorage(app);
+
+// Ensure login session persists reliably across browser reloads and Android APK restarts
+if (typeof window !== 'undefined') {
+  setPersistence(auth, browserLocalPersistence).catch(() => {
+    // Keep default SDK persistence if storage access is restricted by WebView privacy settings
+  });
+}
 
 export enum OperationType {
   CREATE = 'create',
