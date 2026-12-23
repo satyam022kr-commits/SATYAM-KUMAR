@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "539732454544",
+    "project_id": "rich-fortress-h01dl",
+    "storage_bucket": "rich-fortress-h01dl.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:539732454544:android:bb68eb8ab15bb9e49c7c15",
+        "android_client_info": {
+          "package_name": "com.steppingstone.academy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "539732454544-rpcjl3kujmtvd3q12uak018f1hjc7tiq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuqCX4mUom2mLJdaPgeqYHbQt3rsgCYq8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "539732454544-rpcjl3kujmtvd3q12uak018f1hjc7tiq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
